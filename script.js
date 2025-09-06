@@ -4,6 +4,11 @@
   // Canvas setup
   const canvas = document.getElementById('matrix');
   const ctx = canvas.getContext('2d');
+  // Controls for FX
+  const speedRange = document.getElementById('speedRange');
+  const speedVal = document.getElementById('speedVal');
+  const toneRange = document.getElementById('toneRange');
+  const toneVal = document.getElementById('toneVal');
 
   function resize() {
     const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
@@ -20,6 +25,31 @@
 
   // Columns and drops
   let columns = [];
+  // dynamic state
+  let baseSpeed = Number(localStorage.getItem('matrix-speed'));
+  if (!Number.isFinite(baseSpeed)) baseSpeed = 1; // allow 0, fallback only on NaN/invalid
+  let glow = parseInt(localStorage.getItem('matrix-tone') || '60', 10); // 0..100
+
+  // Map raw slider (0..3) to effective speed with a cubic curve for finer control near 0
+  function speedCurve(raw) {
+    const MAX = 3;
+    const x = Math.min(Math.max(raw, 0), MAX) / MAX; // 0..1
+    return MAX * Math.pow(x, 3); // cubic easing
+  }
+  function formatSpeed(v) {
+    return v < 1 ? v.toFixed(2) : v.toFixed(1);
+  }
+
+  // init sliders if present in DOM
+  if (speedRange && speedVal) {
+    speedRange.value = String(baseSpeed);
+    const eff = speedCurve(baseSpeed);
+    speedVal.textContent = `${formatSpeed(eff)}×`;
+  }
+  if (toneRange && toneVal) {
+    toneRange.value = String(glow);
+    toneVal.textContent = `${glow}%`;
+  }
   function setupColumns() {
     const fontSize = 16;
     ctx.font = `${fontSize}px Consolas, Menlo, Monaco, monospace`;
@@ -34,13 +64,25 @@
   window.addEventListener('resize', setupColumns);
 
   function draw() {
-    // Fading background for trails (use CSS pixel units after setTransform)
-    ctx.fillStyle = 'rgba(0, 10, 8, 0.15)';
-    ctx.fillRect(0, 0, innerWidth, innerHeight);
+  // Fading background for trails (use CSS pixel units after setTransform)
+  const glowT = Math.min(1, Math.max(0, glow / 100));
+  const bgR = 0;
+  const bgG = Math.round(10 * glowT);
+  const bgB = Math.round(8 * glowT);
+  const fadeAlpha = 1 - glowT * 0.85; // 1.0 at 0% -> 0.15 at 100%
+  ctx.fillStyle = `rgba(${bgR}, ${bgG}, ${bgB}, ${fadeAlpha})`;
+  ctx.fillRect(0, 0, innerWidth, innerHeight);
 
+    // If glow is 0, keep screen black (no characters/glow)
+    if (glowT <= 0) {
+      requestAnimationFrame(draw);
+      return;
+    }
+
+    // Update tone/glow
     ctx.fillStyle = '#00ff9c';
-    ctx.shadowColor = 'rgba(0,255,156,0.4)';
-    ctx.shadowBlur = 6;
+    ctx.shadowColor = `rgba(0,255,156,${0.15 + glowT * 0.8})`; // 0.15..0.95
+    ctx.shadowBlur = 6 + glowT * 18; // 6..24
 
     const fontSize = 16;
     for (let i = 0; i < columns.length; i++) {
@@ -50,7 +92,8 @@
       const y = column.y;
       ctx.fillText(text, x, y);
 
-      column.y += column.speed * fontSize * 0.6;
+      const eff = speedCurve(baseSpeed);
+      column.y += column.speed * fontSize * 0.6 * eff;
       if (column.y > innerHeight + Math.random() * 100) {
         column.y = -Math.random() * 300;
       }
@@ -58,6 +101,24 @@
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
+
+  // Slider handlers
+  if (speedRange && speedVal) {
+    speedRange.addEventListener('input', () => {
+  baseSpeed = Number(speedRange.value);
+  if (!Number.isFinite(baseSpeed)) baseSpeed = 1; // keep 0 as valid
+  const eff = speedCurve(baseSpeed);
+  speedVal.textContent = `${formatSpeed(eff)}×`;
+      localStorage.setItem('matrix-speed', String(baseSpeed));
+    });
+  }
+  if (toneRange && toneVal) {
+    toneRange.addEventListener('input', () => {
+      glow = parseInt(toneRange.value, 10) || 60;
+      toneVal.textContent = `${glow}%`;
+      localStorage.setItem('matrix-tone', String(glow));
+    });
+  }
 })();
 
 // Countdown logic
@@ -72,6 +133,7 @@
   const soundBadge = document.getElementById('soundBadge');
   const pilotSelect = document.getElementById('pilotSelect');
   const pilotBadge = document.getElementById('pilotBadge');
+  const pilotLogo = document.getElementById('pilotLogo');
 
   let remainingMs = 0; // milliseconds remaining
   let totalMs = 0; // original duration
@@ -195,7 +257,9 @@
     localStorage.setItem('matrix-timer-sound', String(v));
     soundToggle.setAttribute('aria-pressed', String(v));
     soundToggle.textContent = `Sonido: ${v ? 'Sí' : 'No'}`;
-    soundBadge.hidden = v; // show badge only when no sound
+  // show badge only when no sound
+  soundBadge.hidden = v;
+  soundBadge.classList.toggle('is-hidden', v);
   }
 
   function getPilot() {
@@ -204,7 +268,35 @@
   function setPilot(id) {
     localStorage.setItem('matrix-timer-pilot', id);
     pilotSelect.value = id;
-    pilotBadge.textContent = `Pilot: ${id}`;
+  pilotBadge.textContent = `${id}`;
+    setAvatarByPilot(id);
+  }
+
+  function setAvatarByPilot(id) {
+    // Known avatar files provided under /avatar
+    const known = new Set(['ox', 'martinsantome', 'aleph']);
+    if (known.has(id)) {
+  pilotLogo.hidden = false;
+  pilotLogo.alt = `Avatar ${id}`;
+  pilotLogo.src = `avatar/${id}.png`;
+    } else {
+      // Fallback to generated initials badge look
+  pilotLogo.hidden = false;
+      // Use a data URL with SVG to render initials in a circle (no extra files)
+      const initials = id.slice(0, 2).toUpperCase();
+      const svg = encodeURIComponent(`
+        <svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'>
+          <defs>
+            <linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>
+              <stop offset='0%' stop-color='#083826'/>
+              <stop offset='100%' stop-color='#0b4f38'/>
+            </linearGradient>
+          </defs>
+          <rect width='100%' height='100%' rx='32' ry='32' fill='url(#g)'/>
+          <text x='50%' y='54%' font-family='Consolas, Menlo, monospace' font-size='28' text-anchor='middle' fill='#00ff9c' font-weight='700'>${initials}</text>
+        </svg>`);
+  pilotLogo.src = `data:image/svg+xml,${svg}`;
+    }
   }
 
   // Init from storage

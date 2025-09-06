@@ -51,6 +51,18 @@ body {
   text-shadow: 0 0 12px var(--shadow), 0 0 30px rgba(0, 230, 118, 0.25);
 }
 
+.logo {
+  width: clamp(120px, 24vw, 168px);
+  height: clamp(120px, 24vw, 168px);
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #0f4d36;
+  box-shadow: 0 0 0 2px #06271d inset, 0 0 30px rgba(0, 255, 156, 0.28);
+  background: #051710;
+  margin: 0 auto 0.75rem;
+  display: block;
+}
+
 .controls {
   width: min(92vw, 680px);
   background: linear-gradient(180deg, rgba(0, 15, 10, 0.8), rgba(0, 10, 8, 0.75));
@@ -70,7 +82,17 @@ body {
 }
 
 .cluster { display: flex; align-items: center; gap: 0.5rem; }
-.cluster.right { justify-content: flex-end; }
+.cluster.right { justify-content: flex-end; gap: 0.75rem; }
+
+.avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #0f4d36;
+  box-shadow: 0 0 0 1px #06271d inset, 0 0 16px rgba(0, 255, 156, 0.18);
+  background: #051710;
+}
 
 .badge {
   display: inline-flex;
@@ -111,6 +133,39 @@ body {
   grid-template-columns: 110px 1fr;
   align-items: center;
   gap: 0.75rem 1rem;
+}
+
+.fx-grid { margin-top: 0.25rem; }
+.row.fx { margin-top: 0.25rem; }
+.range-wrap { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.5rem; }
+.range-value { color: #74c9a1; font-size: 0.9rem; min-width: 3.2ch; text-align: right; }
+
+.range {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #0b2a1f;
+  outline: none;
+}
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--matrix-green);
+  border: 1px solid #0f4d36;
+  box-shadow: 0 0 0 2px rgba(0, 230, 118, 0.2);
+  cursor: pointer;
+}
+.range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--matrix-green);
+  border: 1px solid #0f4d36;
+  box-shadow: 0 0 0 2px rgba(0, 230, 118, 0.2);
+  cursor: pointer;
 }
 
 .label {
@@ -223,3 +278,7 @@ body::after {
   opacity: 0.7;
   mix-blend-mode: soft-light;
 }
+
+/* Utility to force-hide regardless of UA [hidden] behavior */
+.is-hidden { display: none !important; }
+[hidden] { display: none !important; }
