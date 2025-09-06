@@ -39,7 +39,15 @@
         <div id="sleepOverlay" class="sleep is-hidden" aria-hidden="true">
           <div class="sleep-content" aria-live="polite">
             SIN PILOTO
-            <div class="sleep-hint">Pulsa una tecla o haz clic para volver</div>
+            <div class="sleep-count">
+              <span id="sleepDisplay" class="sleep-display">00:00</span>
+            </div>
+            <div class="sleep-config">
+              <label for="sleepMinutes" class="label">Siguiente en (min)</label>
+              <input id="sleepMinutes" class="minutes-input" type="number" min="0" step="1" placeholder="Ej: 5" />
+              <button id="sleepStartBtn" class="btn small primary" type="button">Iniciar</button>
+            </div>
+            <div class="sleep-hint">Pulsa Esc o haz clic fuera para volver</div>
           </div>
         </div>
 

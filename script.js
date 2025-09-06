@@ -135,6 +135,9 @@
   const pilotBadge = document.getElementById('pilotBadge');
   const pilotLogo = document.getElementById('pilotLogo');
   const sleepOverlay = document.getElementById('sleepOverlay');
+  const sleepDisplay = document.getElementById('sleepDisplay');
+  const sleepMinutesInput = document.getElementById('sleepMinutes');
+  const sleepStartBtn = document.getElementById('sleepStartBtn');
 
   let remainingMs = 0; // milliseconds remaining
   let totalMs = 0; // original duration
@@ -312,6 +315,14 @@
     if (!sleepOverlay) return;
     sleepOverlay.classList.toggle('is-hidden', !on);
     sleepOverlay.setAttribute('aria-hidden', String(!on));
+    if (on) {
+      // Prefill from storage
+      const m = Number(localStorage.getItem('matrix-sleep-min'));
+      if (Number.isFinite(m)) sleepMinutesInput.value = String(m);
+      updateSleepDisplay();
+    } else {
+      stopSleepCountdown();
+    }
   }
 
   // Wake from sleep on user interaction: key/mouse/touch
@@ -321,11 +332,71 @@
     const last = localStorage.getItem('matrix-timer-last-pilot') || 'ox';
     setPilot(last);
   }
-  ['keydown','mousedown','touchstart'].forEach(evt => {
-    window.addEventListener(evt, wakeFromSleep, { passive: true });
+  // Exit sleep with Esc key only
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') wakeFromSleep();
   });
+  // Exit sleep when clicking/tapping outside the content (on the overlay background)
+  if (sleepOverlay) {
+    sleepOverlay.addEventListener('click', (e) => {
+      if (e.target === sleepOverlay) wakeFromSleep();
+    });
+    sleepOverlay.addEventListener('touchstart', (e) => {
+      if (e.target === sleepOverlay) wakeFromSleep();
+    }, { passive: true });
+  }
 
   // Track last non-none pilot is handled inside setPilot
+
+  // --- Sleep countdown ---
+  let sleepRemainingMs = 0;
+  let sleepTimerId = null;
+  let sleepLastTick = 0;
+
+  function formatMMSS(ms) {
+    const totalSec = Math.max(0, Math.ceil(ms / 1000));
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+  function updateSleepDisplay() {
+    if (!sleepDisplay) return;
+    sleepDisplay.textContent = formatMMSS(sleepRemainingMs);
+  }
+  function sleepTick(now) {
+    const delta = now - sleepLastTick;
+    sleepLastTick = now;
+    sleepRemainingMs -= delta;
+    if (sleepRemainingMs <= 0) {
+      sleepRemainingMs = 0;
+      updateSleepDisplay();
+      stopSleepCountdown();
+      wakeFromSleep();
+      return;
+    }
+    updateSleepDisplay();
+    sleepTimerId = requestAnimationFrame(sleepTick);
+  }
+  function startSleepCountdown(minutes) {
+    const min = Math.max(0, Math.floor(minutes));
+    localStorage.setItem('matrix-sleep-min', String(min));
+    sleepRemainingMs = min * 60 * 1000;
+    updateSleepDisplay();
+    if (sleepTimerId) cancelAnimationFrame(sleepTimerId);
+    sleepLastTick = performance.now();
+    sleepTimerId = requestAnimationFrame(sleepTick);
+  }
+  function stopSleepCountdown() {
+    if (sleepTimerId) cancelAnimationFrame(sleepTimerId);
+    sleepTimerId = null;
+  }
+  if (sleepStartBtn) {
+    sleepStartBtn.addEventListener('click', () => {
+      const minutes = Number(sleepMinutesInput.value);
+      if (!Number.isFinite(minutes) || minutes < 0) return;
+      startSleepCountdown(minutes);
+    });
+  }
 
   // Init from storage
   setSoundEnabled(getSoundEnabled());
