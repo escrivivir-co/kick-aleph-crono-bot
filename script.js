@@ -134,6 +134,7 @@
   const pilotSelect = document.getElementById('pilotSelect');
   const pilotBadge = document.getElementById('pilotBadge');
   const pilotLogo = document.getElementById('pilotLogo');
+  const sleepOverlay = document.getElementById('sleepOverlay');
 
   let remainingMs = 0; // milliseconds remaining
   let totalMs = 0; // original duration
@@ -268,13 +269,21 @@
   function setPilot(id) {
     localStorage.setItem('matrix-timer-pilot', id);
     pilotSelect.value = id;
-  pilotBadge.textContent = `${id}`;
-    setAvatarByPilot(id);
+  pilotBadge.textContent = id === 'none' ? '—' : `${id}`;
+  setAvatarByPilot(id);
+  setSleepMode(id === 'none');
+    if (id !== 'none') {
+      localStorage.setItem('matrix-timer-last-pilot', id);
+    }
   }
 
   function setAvatarByPilot(id) {
     // Known avatar files provided under /avatar
     const known = new Set(['ox', 'martinsantome', 'aleph']);
+    if (id === 'none') {
+      pilotLogo.hidden = true;
+      return;
+    }
     if (known.has(id)) {
   pilotLogo.hidden = false;
   pilotLogo.alt = `Avatar ${id}`;
@@ -298,6 +307,25 @@
   pilotLogo.src = `data:image/svg+xml,${svg}`;
     }
   }
+
+  function setSleepMode(on) {
+    if (!sleepOverlay) return;
+    sleepOverlay.classList.toggle('is-hidden', !on);
+    sleepOverlay.setAttribute('aria-hidden', String(!on));
+  }
+
+  // Wake from sleep on user interaction: key/mouse/touch
+  function wakeFromSleep() {
+    if (sleepOverlay && sleepOverlay.classList.contains('is-hidden')) return;
+    // Restore to last pilot if any, else default 'ox'
+    const last = localStorage.getItem('matrix-timer-last-pilot') || 'ox';
+    setPilot(last);
+  }
+  ['keydown','mousedown','touchstart'].forEach(evt => {
+    window.addEventListener(evt, wakeFromSleep, { passive: true });
+  });
+
+  // Track last non-none pilot is handled inside setPilot
 
   // Init from storage
   setSoundEnabled(getSoundEnabled());

@@ -22,6 +22,7 @@
           <div class="cluster right">
             <label for="pilotSelect" class="label">Piloto</label>
             <select id="pilotSelect" class="select" aria-label="Selecciona la persona que pilota el stream">
+              <option value="none">— sin piloto —</option>
               <option value="ox">ox</option>
               <option value="martinsantome">martinsantome</option>
               <option value="adam">adam</option>
@@ -31,6 +32,14 @@
               <option value="aleph">aleph</option>
             </select>
             <span id="pilotBadge" class="badge">ox</span>
+          </div>
+        </div>
+
+        <!-- Sleep overlay -->
+        <div id="sleepOverlay" class="sleep is-hidden" aria-hidden="true">
+          <div class="sleep-content" aria-live="polite">
+            SIN PILOTO
+            <div class="sleep-hint">Pulsa una tecla o haz clic para volver</div>
           </div>
         </div>
 
