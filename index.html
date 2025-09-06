@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Matrix Timer</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <canvas id="matrix"></canvas>
+
+    <main class="ui" role="main">
+      <h1 class="title" aria-label="Matrix Timer">Matrix Timer</h1>
+
+      <section class="controls" aria-label="Controles de cuenta atrás">
+        <div class="status-grid" aria-label="Estado del stream">
+          <div class="cluster">
+            <button id="soundToggle" class="btn small" aria-pressed="false" aria-label="Indicar si hay sonido en el stream">Sonido: Sí</button>
+            <span id="soundBadge" class="badge danger" role="status" aria-live="polite" hidden>SIN SONIDO</span>
+          </div>
+          <div class="cluster right">
+            <label for="pilotSelect" class="label">Piloto</label>
+            <select id="pilotSelect" class="select" aria-label="Selecciona la persona que pilota el stream">
+              <option value="ox">ox</option>
+              <option value="martinsantome">martinsantome</option>
+              <option value="adam">adam</option>
+              <option value="lucia">lucia</option>
+              <option value="teresa">teresa</option>
+              <option value="diego">diego</option>
+              <option value="aleph">aleph</option>
+            </select>
+            <span id="pilotBadge" class="badge">Pilot: ox</span>
+          </div>
+        </div>
+        <div class="row">
+          <label for="minutes" class="label">Minutos</label>
+          <input
+            id="minutes"
+            class="minutes-input"
+            type="number"
+            min="0"
+            step="1"
+            inputmode="numeric"
+            placeholder="Ej: 5"
+            aria-describedby="minutesHelp"
+          />
+          <span id="minutesHelp" class="help">Introduce los minutos y pulsa Start.</span>
+        </div>
+
+        <div class="timer" aria-live="polite" aria-atomic="true">
+          <span id="display" class="display" title="Tiempo restante">00:00</span>
+        </div>
+
+        <div class="buttons">
+          <button id="startBtn" class="btn primary">Start</button>
+          <button id="pauseBtn" class="btn">Pause</button>
+          <button id="stopBtn" class="btn">Stop</button>
+          <button id="resetBtn" class="btn ghost">Reset</button>
+        </div>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+  </html>

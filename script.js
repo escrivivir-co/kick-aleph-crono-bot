@@ -1,0 +1,221 @@
+// Matrix rain animation + countdown timer
+
+(function () {
+  // Canvas setup
+  const canvas = document.getElementById('matrix');
+  const ctx = canvas.getContext('2d');
+
+  function resize() {
+    const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+    canvas.width = Math.floor(innerWidth * dpr);
+    canvas.height = Math.floor(innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // scale drawing to CSS pixels
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Characters for the rain
+  const chars = 'アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズヅブプエェケセテネヘメレヱゲゼデベペオォコソトノホモヨョロヲゴゾドボポヴ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const charArr = Array.from(chars);
+
+  // Columns and drops
+  let columns = [];
+  function setupColumns() {
+    const fontSize = 16;
+    ctx.font = `${fontSize}px Consolas, Menlo, Monaco, monospace`;
+    const colCount = Math.ceil(innerWidth / fontSize);
+    columns = new Array(colCount).fill(0).map(() => ({
+      y: Math.random() * innerHeight,
+      speed: 2 + Math.random() * 3,
+      trail: 0.15 + Math.random() * 0.15,
+    }));
+  }
+  setupColumns();
+  window.addEventListener('resize', setupColumns);
+
+  function draw() {
+    // Fading background for trails (use CSS pixel units after setTransform)
+    ctx.fillStyle = 'rgba(0, 10, 8, 0.15)';
+    ctx.fillRect(0, 0, innerWidth, innerHeight);
+
+    ctx.fillStyle = '#00ff9c';
+    ctx.shadowColor = 'rgba(0,255,156,0.4)';
+    ctx.shadowBlur = 6;
+
+    const fontSize = 16;
+    for (let i = 0; i < columns.length; i++) {
+      const column = columns[i];
+      const text = charArr[Math.floor(Math.random() * charArr.length)];
+      const x = i * fontSize;
+      const y = column.y;
+      ctx.fillText(text, x, y);
+
+      column.y += column.speed * fontSize * 0.6;
+      if (column.y > innerHeight + Math.random() * 100) {
+        column.y = -Math.random() * 300;
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+
+// Countdown logic
+(function () {
+  const minutesInput = document.getElementById('minutes');
+  const display = document.getElementById('display');
+  const startBtn = document.getElementById('startBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const stopBtn = document.getElementById('stopBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const soundToggle = document.getElementById('soundToggle');
+  const soundBadge = document.getElementById('soundBadge');
+  const pilotSelect = document.getElementById('pilotSelect');
+  const pilotBadge = document.getElementById('pilotBadge');
+
+  let remainingMs = 0; // milliseconds remaining
+  let totalMs = 0; // original duration
+  let timerId = null;
+  let lastTick = 0;
+  let state = 'idle'; // 'idle' | 'running' | 'paused' | 'stopped'
+
+  function format(ms) {
+    const totalSec = Math.max(0, Math.ceil(ms / 1000));
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function render() {
+    display.textContent = format(remainingMs);
+    document.title = `${display.textContent} — Matrix Timer`;
+  }
+
+  function tick(now) {
+    const delta = now - lastTick;
+    lastTick = now;
+    remainingMs -= delta;
+    if (remainingMs <= 0) {
+      remainingMs = 0;
+      stopTimer();
+      // Optional: simple beep using Web Audio
+      try { beep(); } catch {}
+      return;
+    }
+    render();
+    timerId = requestAnimationFrame(tick);
+  }
+
+  function startTimer() {
+    if (state === 'running') return;
+
+    if (state === 'idle' || state === 'stopped') {
+      const minutes = parseInt(minutesInput.value, 10);
+      if (Number.isNaN(minutes) || minutes < 0) {
+        minutesInput.focus();
+        return;
+      }
+      totalMs = minutes * 60 * 1000;
+      remainingMs = totalMs;
+    }
+    if (remainingMs <= 0) return;
+
+    state = 'running';
+    lastTick = performance.now();
+    timerId = requestAnimationFrame(tick);
+  }
+
+  function pauseTimer() {
+    if (state !== 'running') return;
+    state = 'paused';
+    if (timerId) cancelAnimationFrame(timerId);
+    timerId = null;
+    render();
+  }
+
+  function stopTimer() {
+    state = 'stopped';
+    if (timerId) cancelAnimationFrame(timerId);
+    timerId = null;
+    remainingMs = 0;
+    render();
+  }
+
+  function resetTimer() {
+    if (timerId) cancelAnimationFrame(timerId);
+    timerId = null;
+    // If a duration was set, reset back to that; otherwise clear
+    if (totalMs > 0) {
+      remainingMs = totalMs;
+      state = 'idle';
+      render();
+    } else {
+      state = 'idle';
+      remainingMs = totalMs = 0;
+      minutesInput.value = '';
+      display.textContent = '00:00';
+      document.title = 'Matrix Timer';
+    }
+  }
+
+  function beep() {
+  if (!getSoundEnabled()) return;
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.connect(g).connect(ctx.destination);
+  o.type = 'triangle';
+  o.frequency.value = 880;
+  g.gain.setValueAtTime(0.001, ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35);
+  o.start();
+  o.stop(ctx.currentTime + 0.4);
+  }
+
+  // Wire up UI
+  startBtn.addEventListener('click', startTimer);
+  pauseBtn.addEventListener('click', pauseTimer);
+  stopBtn.addEventListener('click', stopTimer);
+  resetBtn.addEventListener('click', resetTimer);
+
+  minutesInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') startTimer();
+  });
+
+  // Initialize display
+  render();
+
+  // --- Stream status (sound) & pilot ---
+  function getSoundEnabled() {
+    const v = localStorage.getItem('matrix-timer-sound');
+    return v === null ? true : v === 'true';
+  }
+  function setSoundEnabled(v) {
+    localStorage.setItem('matrix-timer-sound', String(v));
+    soundToggle.setAttribute('aria-pressed', String(v));
+    soundToggle.textContent = `Sonido: ${v ? 'Sí' : 'No'}`;
+    soundBadge.hidden = v; // show badge only when no sound
+  }
+
+  function getPilot() {
+    return localStorage.getItem('matrix-timer-pilot') || 'ox';
+  }
+  function setPilot(id) {
+    localStorage.setItem('matrix-timer-pilot', id);
+    pilotSelect.value = id;
+    pilotBadge.textContent = `Pilot: ${id}`;
+  }
+
+  // Init from storage
+  setSoundEnabled(getSoundEnabled());
+  setPilot(getPilot());
+
+  soundToggle.addEventListener('click', () => {
+    setSoundEnabled(!getSoundEnabled());
+  });
+
+  pilotSelect.addEventListener('change', (e) => {
+    setPilot(e.target.value);
+  });
+})();
