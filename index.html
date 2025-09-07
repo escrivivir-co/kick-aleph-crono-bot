@@ -23,6 +23,7 @@
             <label for="pilotSelect" class="label">Piloto</label>
             <select id="pilotSelect" class="select" aria-label="Selecciona la persona que pilota el stream">
               <option value="none">— sin piloto —</option>
+              <option value="end">— final de stream —</option>
               <option value="ox">ox</option>
               <option value="martinsantome">martinsantome</option>
               <option value="adam">adam</option>
@@ -46,6 +47,22 @@
               <label for="sleepMinutes" class="label">Siguiente en (min)</label>
               <input id="sleepMinutes" class="minutes-input" type="number" min="0" step="1" placeholder="Ej: 5" />
               <button id="sleepStartBtn" class="btn small primary" type="button">Iniciar</button>
+            </div>
+            <div class="sleep-hint">Pulsa Esc o haz clic fuera para volver</div>
+          </div>
+        </div>
+
+        <!-- End overlay -->
+        <div id="endOverlay" class="sleep is-hidden" aria-hidden="true">
+          <div class="sleep-content end-content" aria-live="polite">
+            FINAL DE STREAM
+            <div class="sleep-count">
+              <span id="endDisplay" class="sleep-display">00:00</span>
+            </div>
+            <div class="sleep-config">
+              <label for="endMinutes" class="label">Tiempo restante (min)</label>
+              <input id="endMinutes" class="minutes-input" type="number" min="0" step="1" placeholder="Ej: 10" />
+              <button id="endStartBtn" class="btn small primary" type="button">Iniciar</button>
             </div>
             <div class="sleep-hint">Pulsa Esc o haz clic fuera para volver</div>
           </div>

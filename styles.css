@@ -328,3 +328,9 @@ body::after {
   color: #74c9a1;
   margin-top: 0.5rem;
 }
+.end-content {
+  border-color: #5a1200;
+  background: rgba(28, 14, 8, 0.2);
+  color: #ffb199;
+  text-shadow: 0 0 16px rgba(255, 61, 0, 0.45);
+}

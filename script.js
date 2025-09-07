@@ -138,6 +138,10 @@
   const sleepDisplay = document.getElementById('sleepDisplay');
   const sleepMinutesInput = document.getElementById('sleepMinutes');
   const sleepStartBtn = document.getElementById('sleepStartBtn');
+  const endOverlay = document.getElementById('endOverlay');
+  const endDisplay = document.getElementById('endDisplay');
+  const endMinutesInput = document.getElementById('endMinutes');
+  const endStartBtn = document.getElementById('endStartBtn');
 
   let remainingMs = 0; // milliseconds remaining
   let totalMs = 0; // original duration
@@ -272,18 +276,17 @@
   function setPilot(id) {
     localStorage.setItem('matrix-timer-pilot', id);
     pilotSelect.value = id;
-  pilotBadge.textContent = id === 'none' ? '—' : `${id}`;
-  setAvatarByPilot(id);
-  setSleepMode(id === 'none');
-    if (id !== 'none') {
+    pilotBadge.textContent = id === 'none' ? '—' : id === 'end' ? 'FIN' : `${id}`;
+    setAvatarByPilot(id);
+    setSleepMode(id === 'none');
+    setEndMode(id === 'end');
+    if (id !== 'none' && id !== 'end') {
       localStorage.setItem('matrix-timer-last-pilot', id);
     }
-  }
-
-  function setAvatarByPilot(id) {
+  }  function setAvatarByPilot(id) {
     // Known avatar files provided under /avatar
     const known = new Set(['ox', 'martinsantome', 'aleph']);
-    if (id === 'none') {
+    if (id === 'none' || id === 'end') {
       pilotLogo.hidden = true;
       return;
     }
@@ -325,16 +328,39 @@
     }
   }
 
-  // Wake from sleep on user interaction: key/mouse/touch
+  function setEndMode(on) {
+    if (!endOverlay) return;
+    endOverlay.classList.toggle('is-hidden', !on);
+    endOverlay.setAttribute('aria-hidden', String(!on));
+    if (on) {
+      // Prefill from storage
+      const m = Number(localStorage.getItem('matrix-end-min'));
+      if (Number.isFinite(m)) endMinutesInput.value = String(m);
+      updateEndDisplay();
+    } else {
+      stopEndCountdown();
+    }
+  }
+
+  // Wake from sleep on user interaction: Esc key
   function wakeFromSleep() {
     if (sleepOverlay && sleepOverlay.classList.contains('is-hidden')) return;
     // Restore to last pilot if any, else default 'ox'
     const last = localStorage.getItem('matrix-timer-last-pilot') || 'ox';
     setPilot(last);
   }
+  function wakeFromEnd() {
+    if (endOverlay && endOverlay.classList.contains('is-hidden')) return;
+    // Restore to last pilot if any, else default 'ox'
+    const last = localStorage.getItem('matrix-timer-last-pilot') || 'ox';
+    setPilot(last);
+  }
   // Exit sleep with Esc key only
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') wakeFromSleep();
+    if (e.key === 'Escape') {
+      wakeFromSleep();
+      wakeFromEnd();
+    }
   });
   // Exit sleep when clicking/tapping outside the content (on the overlay background)
   if (sleepOverlay) {
@@ -345,6 +371,14 @@
       if (e.target === sleepOverlay) wakeFromSleep();
     }, { passive: true });
   }
+  if (endOverlay) {
+    endOverlay.addEventListener('click', (e) => {
+      if (e.target === endOverlay) wakeFromEnd();
+    });
+    endOverlay.addEventListener('touchstart', (e) => {
+      if (e.target === endOverlay) wakeFromEnd();
+    }, { passive: true });
+  }
 
   // Track last non-none pilot is handled inside setPilot
 
@@ -352,6 +386,11 @@
   let sleepRemainingMs = 0;
   let sleepTimerId = null;
   let sleepLastTick = 0;
+
+  // --- End countdown ---
+  let endRemainingMs = 0;
+  let endTimerId = null;
+  let endLastTick = 0;
 
   function formatMMSS(ms) {
     const totalSec = Math.max(0, Math.ceil(ms / 1000));
@@ -362,6 +401,10 @@
   function updateSleepDisplay() {
     if (!sleepDisplay) return;
     sleepDisplay.textContent = formatMMSS(sleepRemainingMs);
+  }
+  function updateEndDisplay() {
+    if (!endDisplay) return;
+    endDisplay.textContent = formatMMSS(endRemainingMs);
   }
   function sleepTick(now) {
     const delta = now - sleepLastTick;
@@ -377,6 +420,21 @@
     updateSleepDisplay();
     sleepTimerId = requestAnimationFrame(sleepTick);
   }
+
+  function endTick(now) {
+    const delta = now - endLastTick;
+    endLastTick = now;
+    endRemainingMs -= delta;
+    if (endRemainingMs <= 0) {
+      endRemainingMs = 0;
+      updateEndDisplay();
+      stopEndCountdown();
+      // End mode stays on when countdown reaches 0
+      return;
+    }
+    updateEndDisplay();
+    endTimerId = requestAnimationFrame(endTick);
+  }
   function startSleepCountdown(minutes) {
     const min = Math.max(0, Math.floor(minutes));
     localStorage.setItem('matrix-sleep-min', String(min));
@@ -390,11 +448,32 @@
     if (sleepTimerId) cancelAnimationFrame(sleepTimerId);
     sleepTimerId = null;
   }
+
+  function startEndCountdown(minutes) {
+    const min = Math.max(0, Math.floor(minutes));
+    localStorage.setItem('matrix-end-min', String(min));
+    endRemainingMs = min * 60 * 1000;
+    updateEndDisplay();
+    if (endTimerId) cancelAnimationFrame(endTimerId);
+    endLastTick = performance.now();
+    endTimerId = requestAnimationFrame(endTick);
+  }
+  function stopEndCountdown() {
+    if (endTimerId) cancelAnimationFrame(endTimerId);
+    endTimerId = null;
+  }
   if (sleepStartBtn) {
     sleepStartBtn.addEventListener('click', () => {
       const minutes = Number(sleepMinutesInput.value);
       if (!Number.isFinite(minutes) || minutes < 0) return;
       startSleepCountdown(minutes);
+    });
+  }
+  if (endStartBtn) {
+    endStartBtn.addEventListener('click', () => {
+      const minutes = Number(endMinutesInput.value);
+      if (!Number.isFinite(minutes) || minutes < 0) return;
+      startEndCountdown(minutes);
     });
   }
 
